@@ -1,8 +1,8 @@
 # Cálculos trabalhistas 2026 em JavaScript
 
-Funções pequenas e sem dependências para calcular o **INSS**, o **IRRF** (com a redução da Lei 15.270/2025) e o valor líquido das **férias** com as tabelas oficiais de 2026.
+Funções pequenas e sem dependências para calcular o **INSS**, o **IRRF** (com a redução da Lei 15.270/2025) e o valor líquido das **férias** e as parcelas do **seguro-desemprego** com as tabelas oficiais vigentes.
 
-São as mesmas regras usadas nas calculadoras do [Calculadora do Brasil](https://calculadoradobrasil.com/): [calculadora de INSS 2026](https://calculadoradobrasil.com/calculadora-de-inss/), [calculadora de imposto de renda 2026](https://calculadoradobrasil.com/calculadora-de-imposto-de-renda/) e [calculadora de férias 2026](https://calculadoradobrasil.com/calculadora-de-ferias/).
+São as mesmas regras usadas nas calculadoras do [Calculadora do Brasil](https://calculadoradobrasil.com/): [calculadora de INSS 2026](https://calculadoradobrasil.com/calculadora-de-inss/), [calculadora de imposto de renda 2026](https://calculadoradobrasil.com/calculadora-de-imposto-de-renda/), [calculadora de férias 2026](https://calculadoradobrasil.com/calculadora-de-ferias/) e [calculadora de seguro-desemprego 2027](https://calculadoradobrasil.com/calculadora-seguro-desemprego/).
 
 ## INSS 2026 (progressivo)
 
@@ -52,6 +52,24 @@ function ferias(salario, dias = 30, venderUmTerco = false, dependentes = 0) {
 }
 ```
 
+## Seguro-desemprego (parcela e número de parcelas)
+
+O piso acompanha o salário mínimo de 2027 (R$ 1.743). As faixas são as da tabela vigente do Ministério do Trabalho.
+
+```js
+function seguroDesemprego(salarios, meses, solicitacao = 1) {
+  const s = salarios.filter(v => v > 0);
+  const media = s.reduce((a, b) => a + b, 0) / s.length;        // média dos últimos 3 meses
+  let parcela = media <= 2222.17 ? media * 0.8
+              : media <= 3703.99 ? (media - 2222.17) * 0.5 + 1777.74
+              : 2518.65;                                          // teto
+  parcela = Math.max(r2(parcela), 1743);                          // piso = salário mínimo 2027
+  const minimo = { 1: 12, 2: 9, 3: 6 }[Math.min(solicitacao, 3)];
+  const n = meses < minimo ? 0 : meses >= 24 ? 5 : meses >= 12 ? 4 : 3;
+  return { parcela, parcelas: n, total: r2(parcela * n) };
+}
+```
+
 ## Exemplos conferidos
 
 | Caso | Resultado |
@@ -61,6 +79,7 @@ function ferias(salario, dias = 30, venderUmTerco = false, dependentes = 0) {
 | `irrf(6000, inss(6000))` | 385,10 (sem a redução seria 564,85) |
 | `ferias(3000).liquido` | 3.631,40 |
 | `ferias(3000, 30, true).liquido` | 3.784,31 |
+| `seguroDesemprego([3000, 3000, 3000], 18)` | 2.166,66 × 4 = 8.666,64 |
 
 Para usar sem programar, acesse as calculadoras online: [salário líquido](https://calculadoradobrasil.com/calculadora-de-salario-liquido/), [rescisão](https://calculadoradobrasil.com/calculadora-de-rescisao/) e [horas semanais](https://calculadoradobrasil.com/calculadora-de-horas-semanais/).
 
